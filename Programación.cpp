@@ -1,9 +1,9 @@
 #include <iostream>
-#include <vector>
 #include <string>
-#include <fstream>
-#include <sstream>
 using namespace std;
+
+const int MAX = 100;
+
 struct Videojuego {
     int id;
     string nombre;
@@ -12,56 +12,41 @@ struct Videojuego {
     float precio;
 };
 
-const string ARCHIVO_DATOS = "inventario.txt";
-
-void cargarDesdeArchivo(vector<Videojuego>& inventario);
-void guardarEnArchivo(const vector<Videojuego>& inventario);
-void mostrarInventario(const vector<Videojuego>& inventario);
-void agregarJuego(vector<Videojuego>& inventario);
-void modificarJuego(vector<Videojuego>& inventario);
-void borrarJuego(vector<Videojuego>& inventario);
+void mostrarInventario(Videojuego inventario[], int cantidad);
+void agregarJuego(Videojuego inventario[], int &cantidad);
+void modificarJuego(Videojuego inventario[], int cantidad);
+void borrarJuego(Videojuego inventario[], int &cantidad);
 
 int main() {
-    vector<Videojuego> inventario;
-    cargarDesdeArchivo(inventario);
-
+    Videojuego inventario[MAX];
+    int cantidad = 0;
     int opcion;
+
     do {
-        cout << "\n=========================================\n";
-        cout << "       INVENTARIO DE VIDEOJUEGOS\n";
-        cout << "=========================================\n";
+        cout << "\n=== INVENTARIO DE VIDEOJUEGOS ===\n";
         cout << "1. Mostrar todos los juegos\n";
         cout << "2. Agregar un nuevo juego\n";
-        cout << "3. Modificar un juego existente\n";
+        cout << "3. Modificar un juego\n";
         cout << "4. Borrar un juego\n";
-        cout << "5. Salir y guardar\n";
+        cout << "5. Salir\n";
         cout << "Elija una opcion: ";
-        if (!(cin >> opcion)) {
-    cin.clear();
-    cin.ignore(10000, '\n');
-    opcion = 0;
-} else {
-    cin.ignore(10000, '\n');
-}
+        cin >> opcion;
 
         switch (opcion) {
             case 1:
-                mostrarInventario(inventario);
+                mostrarInventario(inventario, cantidad);
                 break;
             case 2:
-                agregarJuego(inventario);
-                guardarEnArchivo(inventario);
+                agregarJuego(inventario, cantidad);
                 break;
             case 3:
-                modificarJuego(inventario);
-                guardarEnArchivo(inventario);
+                modificarJuego(inventario, cantidad);
                 break;
             case 4:
-                borrarJuego(inventario);
-                guardarEnArchivo(inventario);
+                borrarJuego(inventario, cantidad);
                 break;
             case 5:
-                cout << "\nSaliendo del programa. Datos guardados correctamente.\n";
+                cout << "\nSaliendo del programa.\n";
                 break;
             default:
                 cout << "\nOpcion invalida. Intente de nuevo.\n";
@@ -71,115 +56,52 @@ int main() {
     return 0;
 }
 
-void cargarDesdeArchivo(vector<Videojuego>& inventario) {
-    ifstream archivo(ARCHIVO_DATOS);
-    if (!archivo.is_open()) {
-        return;
-    }
-
-    string linea;
-    while (getline(archivo, linea)) {
-        if (linea.empty()) {
-            continue;
-        }
-
-        stringstream ss(linea);
-        string idStr, nombre, plataforma, genero, precioStr;
-
-        if (getline(ss, idStr, ';') &&
-            getline(ss, nombre, ';') &&
-            getline(ss, plataforma, ';') &&
-            getline(ss, genero, ';') &&
-            getline(ss, precioStr, ';')) {
-
-            try {
-                Videojuego j;
-                j.id = stoi(idStr);
-                j.nombre = nombre;
-                j.plataforma = plataforma;
-                j.genero = genero;
-                j.precio = stof(precioStr);
-                if (nombre.empty()) continue;
-                inventario.push_back(j);
-            } catch (...) {
-                continue;
-            }
-        }
-    }
-    archivo.close();
-}
-
-void guardarEnArchivo(const vector<Videojuego>& inventario) {
-    ofstream archivo(ARCHIVO_DATOS);
-    if (!archivo.is_open()) {
-        cout << "\nError al abrir el archivo para guardar.\n";
-        return;
-    }
-
-    for (const auto& j : inventario) {
-        archivo << j.id << ";"
-                << j.nombre << ";"
-                << j.plataforma << ";"
-                << j.genero << ";"
-                << j.precio << ";\n";
-    }
-    archivo.close();
-}
-
-void mostrarInventario(const vector<Videojuego>& inventario) {
-    if (inventario.empty()) {
+void mostrarInventario(Videojuego inventario[], int cantidad) {
+    if (cantidad == 0) {
         cout << "\nEl inventario esta vacio.\n";
         return;
     }
 
-    cout << "\n-----------------------------------------\n";
-    cout << "          LISTA DE VIDEOJUEGOS\n";
-    cout << "-----------------------------------------\n";
-    for (const auto& j : inventario) {
-        cout << "ID: " << j.id << "\n";
-        cout << "Nombre: " << j.nombre << "\n";
-        cout << "Plataforma: " << j.plataforma << "\n";
-        cout << "Genero: " << j.genero << "\n";
-        cout << "Precio: $" << j.precio << "\n";
-        cout << "-----------------------------------------\n";
+    cout << "\n--- LISTA DE VIDEOJUEGOS ---\n";
+    for (int i = 0; i < cantidad; i++) {
+        cout << "ID: " << inventario[i].id << "\n";
+        cout << "Nombre: " << inventario[i].nombre << "\n";
+        cout << "Plataforma: " << inventario[i].plataforma << "\n";
+        cout << "Genero: " << inventario[i].genero << "\n";
+        cout << "Precio: $" << inventario[i].precio << "\n";
+        cout << "---------------------------\n";
     }
 }
 
-void agregarJuego(vector<Videojuego>& inventario) {
-    Videojuego nuevo;
+void agregarJuego(Videojuego inventario[], int &cantidad) {
+    if (cantidad == MAX) {
+        cout << "\nEl inventario esta lleno.\n";
+        return;
+    }
+
     cout << "\n--- AGREGAR NUEVO JUEGO ---\n";
     cout << "Ingrese ID numerico: ";
-    if (!(cin >> nuevo.id)) {
-    cin.clear();
-    cin.ignore(10000, '\n');
-    cout << "\nID invalido. No se agrego el juego.\n";
-    return;
-}
-cin.ignore(10000, '\n');
+    cin >> inventario[cantidad].id;
+    cin.ignore();
 
     cout << "Ingrese nombre del juego: ";
-    getline(cin, nuevo.nombre);
+    getline(cin, inventario[cantidad].nombre);
 
     cout << "Ingrese plataforma (ej: PC, PS5, Switch): ";
-    getline(cin, nuevo.plataforma);
+    getline(cin, inventario[cantidad].plataforma);
 
     cout << "Ingrese genero (ej: RPG, Shooter): ";
-    getline(cin, nuevo.genero);
+    getline(cin, inventario[cantidad].genero);
 
     cout << "Ingrese precio: $";
-  if (!(cin >> nuevo.precio)) {
-    cin.clear();
-    cin.ignore(10000, '\n');
-    cout << "\nPrecio invalido. No se agrego el juego.\n";
-    return;
-}
+    cin >> inventario[cantidad].precio;
 
-    inventario.push_back(nuevo);
+    cantidad++;
     cout << "\nJuego agregado con exito.\n";
 }
 
-void modificarJuego(vector<Videojuego>& inventario) {
-    if (inventario.empty()) {
+void modificarJuego(Videojuego inventario[], int cantidad) {
+    if (cantidad == 0) {
         cout << "\nNo hay juegos para modificar.\n";
         return;
     }
@@ -191,21 +113,24 @@ void modificarJuego(vector<Videojuego>& inventario) {
     cin.ignore();
 
     bool encontrado = false;
-    for (auto& j : inventario) {
-        if (j.id == idBuscado) {
-            cout << "Juego encontrado: " << j.nombre << "\n";
+    for (int i = 0; i < cantidad; i++) {
+        if (inventario[i].id == idBuscado) {
+            cout << "Juego encontrado: " << inventario[i].nombre << "\n";
+
             cout << "Ingrese nuevo nombre: ";
-            getline(cin, j.nombre);
+            getline(cin, inventario[i].nombre);
+
             cout << "Ingrese nueva plataforma: ";
-            getline(cin, j.plataforma);
+            getline(cin, inventario[i].plataforma);
+
             cout << "Ingrese nuevo genero: ";
-            getline(cin, j.genero);
+            getline(cin, inventario[i].genero);
+
             cout << "Ingrese nuevo precio: $";
-            cin >> j.precio;
+            cin >> inventario[i].precio;
 
             cout << "\nJuego modificado con exito.\n";
             encontrado = true;
-            break;
         }
     }
 
@@ -214,8 +139,8 @@ void modificarJuego(vector<Videojuego>& inventario) {
     }
 }
 
-void borrarJuego(vector<Videojuego>& inventario) {
-    if (inventario.empty()) {
+void borrarJuego(Videojuego inventario[], int &cantidad) {
+    if (cantidad == 0) {
         cout << "\nNo hay juegos para borrar.\n";
         return;
     }
@@ -226,10 +151,15 @@ void borrarJuego(vector<Videojuego>& inventario) {
     cin >> idBuscado;
 
     bool encontrado = false;
-    for (auto it = inventario.begin(); it != inventario.end(); ++it) {
-        if (it->id == idBuscado) {
-            cout << "Eliminando a: " << it->nombre << "...\n";
-            inventario.erase(it);
+    for (int i = 0; i < cantidad; i++) {
+        if (inventario[i].id == idBuscado) {
+            cout << "Eliminando a: " << inventario[i].nombre << "...\n";
+
+            for (int j = i; j < cantidad - 1; j++) {
+                inventario[j] = inventario[j + 1];
+            }
+
+            cantidad--;
             cout << "\nJuego borrado con exito.\n";
             encontrado = true;
             break;
